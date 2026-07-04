@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: queuecraft_mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - queuecraft_network
+    restart: always
+
+  server:
+    build: ./server
+    container_name: queuecraft_server
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGODB_URI=mongodb://mongodb:27017/queuecraft
+      - JWT_SECRET=supersecretjwtkeyforqueuecraftproduction123!
+      - CLIENT_URL=http://localhost
+      - NODE_ENV=production
+    depends_on:
+      - mongodb
+    networks:
+      - queuecraft_network
+    restart: always
+
+  client:
+    build: ./client
+    container_name: queuecraft_client
+    ports:
+      - "80:80"
+    environment:
+      - VITE_API_URL=http://localhost:5000/api
+      - VITE_SOCKET_URL=http://localhost:5000
+    depends_on:
+      - server
+    networks:
+      - queuecraft_network
+    restart: always
+
+volumes:
+  mongo_data:
+
+networks:
+  queuecraft_network:
+    driver: bridge
